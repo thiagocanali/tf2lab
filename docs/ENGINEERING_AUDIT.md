@@ -54,3 +54,14 @@ Reviewed baseline: `247767948cdbf1cb6e898970d2a630e70f74a4a7`
 ## Release safety
 
 No direct production change is authorized. Preserve `main`; require checks and review before merging. A PR may generate a Vercel preview automatically through Git integration and consume Hobby usage; avoid manual redeploys.
+
+## Lote 1c — Normalização numérica e métricas por minuto (2026-11-29)
+
+- As somas principais de kills/deaths/damage/healing e estatísticas por classe convertem números decimais recebidos como strings antes de acumular, evitando concatenação acidental.
+- Entradas negativas, não finitas, vazias ou estruturalmente inválidas deixam de contaminar agregações. Isso não significa que dados ausentes tenham sido observados como zero: o tratamento explícito de cobertura por campo continua pendente.
+- class_stats malformado ou ausente não derruba o perfil; nomes de classe inválidos não são agregados.
+- DPM/HPM só são fornecidos quando a duração está presente e é positiva. A ausência de tempo em qualquer entrada de classe impede DPM/HPM global; a ausência do campo healing impede HPM da classe.
+- Testes unitários determinísticos cobrem strings, números, valores malformados, acumuladores e durações inválidas.
+- Próximo passo: testes de integração com fixtures de logs.tf, tipagem e política explícita de dados parcialmente observados por métrica. Build Nuxt não substitui typecheck.
+
+Nota: métricas se referem exclusivamente à amostra de logs processados, não à carreira completa.

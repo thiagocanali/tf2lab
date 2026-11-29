@@ -1,4 +1,4 @@
-import { observedKd, observedMatchResult } from '../../utils/player-analytics'
+import { additiveMetric, observedKd, observedMatchResult, observedNonNegativeNumber, observedPerMinute } from '../../utils/player-analytics'
 import { getRouterParam } from 'h3'
 
 const STEAM64_BASE = '76561197960265728'
@@ -278,6 +278,7 @@ export default defineEventHandler(async (event) => {
     let totalHeals = 0
     let timePlayed = 0
     let analyzedPlayerLogs = 0
+    let hasCompleteTimeCoverage = true
 
     for (const log of details.filter(Boolean)) {
       const player = log.players?.[steam3Id]
@@ -285,14 +286,19 @@ export default defineEventHandler(async (event) => {
       analyzedPlayerLogs += 1
 
       name = log.names?.[steam3Id] ?? name
-      totalKills += player.kills ?? 0
-      totalDeaths += player.deaths ?? 0
-      totalDamage += player.dmg ?? 0
-      totalHeals += player.heals ?? 0
-      timePlayed += (player.class_stats ?? []).reduce((seconds: number, stat: any) => seconds + (Number(stat.total_time) || 0), 0)
+      totalKills += additiveMetric(player.kills)
+      totalDeaths += additiveMetric(player.deaths)
+      totalDamage += additiveMetric(player.dmg)
+      totalHeals += additiveMetric(player.heals)
+      const classRows = Array.isArray(player.class_stats) ? player.class_stats : []
+      if (!classRows.length || classRows.some((stat: any) => observedNonNegativeNumber(stat?.total_time) === undefined)) {
+        hasCompleteTimeCoverage = false
+      }
+      timePlayed += classRows.reduce((seconds: number, stat: any) => seconds + additiveMetric(stat?.total_time), 0)
 
       const classesSeenInLog = new Set<string>()
-      for (const stat of player.class_stats ?? []) {
+      for (const stat of classRows) {
+        if (!stat || typeof stat.type !== 'string' || !stat.type.trim()) continue
         const current = classMap.get(stat.type) ?? {
           timePlayed: 0,
           kills: 0,
@@ -300,15 +306,19 @@ export default defineEventHandler(async (event) => {
           assists: 0,
           damage: 0,
           heals: 0,
-          matches: 0
+          matches: 0,
+          timeCoverageComplete: true,
+          healingCoverageComplete: true
         }
 
-        current.timePlayed += stat.total_time ?? 0
-        current.kills += stat.kills ?? 0
-        current.deaths += stat.deaths ?? 0
-        current.assists += stat.assists ?? 0
-        current.damage += stat.dmg ?? 0
-        current.heals += stat.heals ?? 0
+        current.timePlayed += additiveMetric(stat.total_time)
+        current.kills += additiveMetric(stat.kills)
+        current.deaths += additiveMetric(stat.deaths)
+        current.assists += additiveMetric(stat.assists)
+        current.damage += additiveMetric(stat.dmg)
+        current.heals += additiveMetric(stat.heals)
+        if (observedNonNegativeNumber(stat.total_time) === undefined) current.timeCoverageComplete = false
+        if (observedNonNegativeNumber(stat.heals) === undefined) current.healingCoverageComplete = false
         if (!classesSeenInLog.has(stat.type)) {
           current.matches += 1
           classesSeenInLog.add(stat.type)
@@ -318,10 +328,10 @@ export default defineEventHandler(async (event) => {
 
       if (recentLogs.length < safeLimit) {
         const result = observedMatchResult(log.teams ?? {}, player.team)
-        const kills = player.kills ?? 0
-        const deaths = player.deaths ?? 0
-        const damage = player.dmg ?? 0
-        const heals = player.heals ?? 0
+        const kills = additiveMetric(player.kills)
+        const deaths = additiveMetric(player.deaths)
+        const damage = additiveMetric(player.dmg)
+        const heals = additiveMetric(player.heals)
         const kd = observedKd(kills, deaths)
 
         const summary = summaries.find((entry: any) => String(entry.id) === String(log.id))
@@ -348,10 +358,11 @@ export default defineEventHandler(async (event) => {
         const safeHeals = stats.heals ?? 0
         const safeDamage = stats.damage ?? 0
         const matchCount = stats.matches ?? 0
+        const { timeCoverageComplete, healingCoverageComplete, ...publicStats } = stats
 
         return {
           className,
-          ...stats,
+          ...publicStats,
           kd: observedKd(stats.kills, stats.deaths),
           heals: safeHeals,
           healsPerMatch: matchCount ? safeHeals / matchCount : safeHeals,
@@ -360,8 +371,10 @@ export default defineEventHandler(async (event) => {
           avgDamage: matchCount ? (safeDamage || 0) / matchCount : 0,
           avgHeals: matchCount ? (safeHeals || 0) / matchCount : 0,
           avgKd: observedKd(stats.kills ?? 0, stats.deaths),
-          damagePerMinute: stats.timePlayed > 0 ? safeDamage * 60 / stats.timePlayed : undefined,
-          healingPerMinute: stats.timePlayed > 0 ? safeHeals * 60 / stats.timePlayed : undefined,
+          damagePerMinute: timeCoverageComplete ? observedPerMinute(safeDamage, stats.timePlayed) : undefined,
+          healingPerMinute: timeCoverageComplete && healingCoverageComplete
+            ? observedPerMinute(safeHeals, stats.timePlayed)
+            : undefined,
           matches: matchCount,
           // Class breakdowns and historical trends are omitted until observed
           // per-class/per-match source data can support them accurately.
@@ -421,8 +434,8 @@ export default defineEventHandler(async (event) => {
           avgDamage,
           avgHeals,
           avgKd,
-          damagePerMinute: timePlayed > 0 && details.filter(Boolean).every(log => !log.players?.[steam3Id] || (log.players[steam3Id].class_stats ?? []).some((stat: any) => Number(stat.total_time) > 0)) ? totalDamage * 60 / timePlayed : undefined,
-          healingPerMinute: timePlayed > 0 && details.filter(Boolean).every(log => !log.players?.[steam3Id] || (log.players[steam3Id].class_stats ?? []).some((stat: any) => Number(stat.total_time) > 0)) ? totalHeals * 60 / timePlayed : undefined
+          damagePerMinute: hasCompleteTimeCoverage ? observedPerMinute(totalDamage, timePlayed) : undefined,
+          healingPerMinute: hasCompleteTimeCoverage ? observedPerMinute(totalHeals, timePlayed) : undefined
         },
         classStats,
         recentLogs

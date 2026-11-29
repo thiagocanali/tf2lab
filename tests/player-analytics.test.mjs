@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { observedKd, observedMatchResult } from '../server/utils/player-analytics.ts'
+import { additiveMetric, observedKd, observedMatchResult, observedNonNegativeNumber, observedPerMinute } from '../server/utils/player-analytics.ts'
 
 test('K/D uses observed kills and deaths, without a fabricated denominator', () => {
   assert.equal(observedKd(20, 10), 2)
@@ -18,4 +18,29 @@ test('win, loss and draw require both team scores', () => {
   assert.equal(observedMatchResult({ Red: { score: 2 } }, 'Red'), 'Result unavailable')
   assert.equal(observedMatchResult({ Red: { score: 0 }, Blue: { score: 1 } }, 'Purple'), 'Result unavailable')
   assert.equal(observedMatchResult({ Red: { score: '' }, Blue: { score: 1 } }, 'Red'), 'Result unavailable')
+})
+
+test('numeric fields normalize decimal strings before additive aggregation', () => {
+  assert.equal(observedNonNegativeNumber(' 120.5 '), 120.5)
+  assert.equal(observedNonNegativeNumber(0), 0)
+  assert.equal(observedNonNegativeNumber('0'), 0)
+  assert.equal([20, '30', '2.5'].reduce((sum, value) => sum + additiveMetric(value), 0), 52.5)
+  assert.equal([120, '150', '0'].reduce((sum, value) => sum + additiveMetric(value), 0), 270)
+})
+
+test('invalid source values never concatenate strings or poison sums', () => {
+  for (const invalid of [undefined, null, '', '  ', '10x', '-1', '0x10', '1e4', -1, Infinity, NaN, true, {}, []]) {
+    assert.equal(observedNonNegativeNumber(invalid), undefined)
+    assert.equal(additiveMetric(invalid), 0)
+  }
+  assert.equal(['10', 'bad', -5, null, 2].reduce((sum, value) => sum + additiveMetric(value), 0), 12)
+})
+
+test('per-minute metrics require valid non-zero observed duration', () => {
+  assert.equal(observedPerMinute('2400', '600'), 240)
+  assert.equal(observedPerMinute(0, 60), 0)
+  assert.equal(observedPerMinute(200, 0), undefined)
+  assert.equal(observedPerMinute(200, undefined), undefined)
+  assert.equal(observedPerMinute(200, -10), undefined)
+  assert.equal(observedPerMinute('bad', 60), undefined)
 })

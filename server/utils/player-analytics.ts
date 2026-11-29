@@ -27,3 +27,28 @@ export function observedMatchResult(
   if (ownScore < opponentScore) return 'Defeat'
   return 'Draw'
 }
+
+/**
+ * Upstream stats may arrive as numbers or decimal strings. Reject objects,
+ * blanks, negative values and non-finite numbers before aggregation.
+ */
+export function observedNonNegativeNumber(value: unknown): number | undefined {
+  if (typeof value !== 'number' && typeof value !== 'string') return undefined
+  if (typeof value === 'string' && !/^\d+(?:\.\d+)?$/.test(value.trim())) return undefined
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
+}
+
+/** A missing or invalid additive stat contributes nothing to the sum. */
+export function additiveMetric(value: unknown): number {
+  return observedNonNegativeNumber(value) ?? 0
+}
+
+/** Missing or zero duration must never create a made-up DPM/HPM. */
+export function observedPerMinute(value: unknown, seconds: unknown): number | undefined {
+  const amount = observedNonNegativeNumber(value)
+  const duration = observedNonNegativeNumber(seconds)
+  return amount !== undefined && duration !== undefined && duration > 0
+    ? amount * 60 / duration
+    : undefined
+}
