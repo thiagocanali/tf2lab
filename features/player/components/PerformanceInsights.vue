@@ -93,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import type { PlayerClassStat } from '../types'
 import { computed } from 'vue'
 import type { PlayerOverviewStats } from '~~/features/player/types'
 

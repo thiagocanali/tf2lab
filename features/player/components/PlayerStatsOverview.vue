@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PlayerOverviewStats } from '~/features/player/types'
+import type { PlayerOverviewStats } from '../types'
 
 const props = defineProps<{ overview: PlayerOverviewStats }>()
 const number = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 })
