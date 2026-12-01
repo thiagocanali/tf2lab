@@ -1,6 +1,9 @@
 import { readBody } from 'h3'
 
 // Simple in-memory cache for quick server-side caching during dev.
+type LogsListResponse = { logs?: any[]; results?: any[]; total?: number; success?: boolean }
+type SteamProfileResponse = { response?: { players?: Array<{ avatarfull?: string }> } }
+
 const cache = new Map()
 const CACHE_TTL = 60 * 1000 // 60s
 const CACHE_MAX_ENTRIES = 500
@@ -51,7 +54,7 @@ function toLogReference(log: any) {
 async function fetchSteamAvatar(steamId: string, apiKey: string | undefined): Promise<string> {
   if (!apiKey) return ''
   try {
-    const response = await $fetch('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/', {
+    const response = await $fetch<SteamProfileResponse>('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/', {
       method: 'GET',
       query: { key: apiKey, steamids: steamId }
     })
@@ -131,7 +134,7 @@ function addDecimalStrings(left: string, right: string): string {
 
 function toSteam64Id(steam3Id: string): string | undefined {
   const match = /^\[U:1:(\d+)]$/.exec(steam3Id)
-  return match ? addDecimalStrings(STEAM64_BASE, match[1]) : undefined
+  return match?.[1] ? addDecimalStrings(STEAM64_BASE, match[1]) : undefined
 }
 
 function normalizePlayerName(name: string): string {
@@ -304,7 +307,7 @@ export default defineEventHandler(async (event) => {
       }
     } else if (queryType === 'steamid') {
       // Search logs by player SteamID
-      const res = await $fetch(`${logsTfUrl}?player=${encodeURIComponent(query)}&limit=${perPage}&offset=${(page - 1) * perPage}`, { method: 'GET', timeout: REQUEST_TIMEOUT })
+      const res = await $fetch<LogsListResponse>(`${logsTfUrl}?player=${encodeURIComponent(query)}&limit=${perPage}&offset=${(page - 1) * perPage}`, { method: 'GET', timeout: REQUEST_TIMEOUT })
       // API returns { logs: [...], total: N }
       const logs = res?.logs ?? res?.results ?? []
       results = logs.map((log: any) => ({ id: String(log.id), ...log }))
@@ -320,8 +323,8 @@ export default defineEventHandler(async (event) => {
       // logs.tf indexes titles, not player names. We sample both title matches and
       // recent public logs, then keep only cards whose actual nick matches the query.
       const [titleResponse, recentResponse] = await Promise.all([
-        $fetch(`${logsTfUrl}?title=${encodeURIComponent(query)}&limit=${NAME_SEARCH_LOG_LIMIT}`, { method: 'GET', timeout: REQUEST_TIMEOUT }),
-        $fetch(`${logsTfUrl}?limit=${NAME_SEARCH_LOG_LIMIT}&offset=0`, { method: 'GET', timeout: REQUEST_TIMEOUT })
+        $fetch<LogsListResponse>(`${logsTfUrl}?title=${encodeURIComponent(query)}&limit=${NAME_SEARCH_LOG_LIMIT}`, { method: 'GET', timeout: REQUEST_TIMEOUT }),
+        $fetch<LogsListResponse>(`${logsTfUrl}?limit=${NAME_SEARCH_LOG_LIMIT}&offset=0`, { method: 'GET', timeout: REQUEST_TIMEOUT })
       ])
       const titleLogs = titleResponse?.logs ?? titleResponse?.results ?? []
       const recentLogs = recentResponse?.logs ?? recentResponse?.results ?? []

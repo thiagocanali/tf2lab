@@ -15,7 +15,7 @@ function addDecimalStrings(left: string, right: string): string {
 
 function toSteam64Id(steam3Id: string): string | undefined {
   const match = /^\[U:1:(\d+)]$/.exec(steam3Id)
-  return match ? addDecimalStrings(STEAM64_BASE, match[1]) : undefined
+  return match?.[1] ? addDecimalStrings(STEAM64_BASE, match[1]) : undefined
 }
 
 export default defineEventHandler(async (event) => {

@@ -9,7 +9,7 @@
       <div class="skeleton-line skeleton-line--md" />
     </div>
 
-    <div v-else-if="hasProfileData" class="profile-content">
+    <div v-else-if="hasProfileData && player" class="profile-content">
       <PlayerHeader :player="player" />
       <p v-if="player?.partial" class="analysis-warning" role="status">
         {{ locale === 'pt' ? 'Análise parcial: algumas fontes ou partidas não puderam ser consultadas. Limite de 100 logs por consulta.' : 'Partial analysis: some sources or matches could not be retrieved. Maximum 100 logs per request.' }}

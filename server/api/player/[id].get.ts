@@ -1,6 +1,10 @@
 import { additiveMetric, observedKd, observedMatchResult, observedNonNegativeNumber, observedPerMinute } from '../../utils/player-analytics'
 import { getRouterParam } from 'h3'
 
+type LogsListResponse = { success?: boolean; logs?: any[]; results?: any[]; total?: number | string }
+type SteamProfileResponse = { response?: { players?: Array<{ avatarfull?: string }> } }
+type SteamGamesResponse = { response?: { games?: Array<{ appid: number; playtime_forever?: number; playtime_2weeks?: number }> } }
+
 const STEAM64_BASE = '76561197960265728'
 const ANALYZED_LOG_LIMIT = 10
 const MAX_PLAYER_LOG_LIMIT = 100
@@ -27,7 +31,7 @@ async function fetchPlayerLogSummaries(logsTfUrl: string, playerId: string, requ
   let offset = 0
 
   while (results.length < targetLimit) {
-    const response = await $fetch(`${logsTfUrl}?player=${encodeURIComponent(playerId)}&limit=${pageSize}&offset=${offset}`, { method: 'GET', timeout: 4000, retry: 0 })
+    const response = await $fetch<LogsListResponse>(`${logsTfUrl}?player=${encodeURIComponent(playerId)}&limit=${pageSize}&offset=${offset}`, { method: 'GET', timeout: 4000, retry: 0 })
     if (response?.success === false || !Array.isArray(response?.logs ?? response?.results)) throw new Error('Invalid logs.tf response')
     const pageLogs = response?.logs ?? response?.results ?? []
     if (!pageLogs.length) break
@@ -52,7 +56,7 @@ async function fetchTrendsLogSummaries(trendsTfUrl: string, playerId: string, re
   if (cached && cached.expiresAt > Date.now()) return cached.value
 
   const request = (async () => {
-    const response = await $fetch(trendsTfUrl, {
+    const response = await $fetch<LogsListResponse>(trendsTfUrl, {
       method: 'GET',
       query: {
         steamid64: playerId,
@@ -93,7 +97,7 @@ async function fetchTrendsLogSummaries(trendsTfUrl: string, playerId: string, re
 async function fetchSteamAvatar(steamId: string, apiKey: string | undefined): Promise<string> {
   if (!apiKey) return ''
   try {
-    const response = await $fetch('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/', {
+    const response = await $fetch<SteamProfileResponse>('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/', {
       method: 'GET',
       timeout: 3000,
       retry: 0,
@@ -112,7 +116,7 @@ async function fetchSteamAvatar(steamId: string, apiKey: string | undefined): Pr
 async function fetchSteamPlaytime(steamId: string, apiKey: string | undefined) {
   if (!apiKey) return undefined
   try {
-    const response = await $fetch('https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/', {
+    const response = await $fetch<SteamGamesResponse>('https://api.steampowered.com/IPlayerService/GetOwnedGames/v0001/', {
       method: 'GET',
       query: {
         key: apiKey,
