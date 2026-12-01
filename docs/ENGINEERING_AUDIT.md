@@ -65,3 +65,11 @@ No direct production change is authorized. Preserve `main`; require checks and r
 - Próximo passo: testes de integração com fixtures de logs.tf, tipagem e política explícita de dados parcialmente observados por métrica. Build Nuxt não substitui typecheck.
 
 Nota: métricas se referem exclusivamente à amostra de logs processados, não à carreira completa.
+
+## Lote 08 — verificação de entrega (2026-12-01)
+
+- CI no HEAD `844d20f`: https://github.com/thiagocanali/tf2lab/actions/runs/46605701737 — jobs `quality` e `browser-smoke` **completed/success**, confirmados na execução. Qualidade: `npm ci`, testes unitários do parser, build Nitro, instalação fixada de ferramentas e `nuxt typecheck`.
+- Chromium em servidor Nitro compilado localmente: navegação home → busca por SteamID, bloqueio da comparação do mesmo SteamID, comparação de dois perfis sintéticos com respostas HTTP simuladas, limpeza de resultados e responsividade a 390px de largura.
+- Corrigido atributo `lang` do HTML de acordo com idioma ativo; cabeçalho responsivo evita overflow horizontal em celular. Sem chamada a bancos remotos nos testes.
+- O preview da Vercel gerado para SHA `0d1eb4b` estava READY, mas protegido por SSO. Não foi criada URL compartilhável nem contornada proteção. **Smoke local com fixtures não é homologação do provedor upstream real**: métricas e tempos com dados públicos logs.tf/trends.tf requerem monitoramento e fixtures futuras.
+- Testes sintéticos e CI verde autorizam o escopo de regressão conferido, não validam semântica de todos os dados e conectividade de produção. Sem deploy manual ou alteração de credenciais.
