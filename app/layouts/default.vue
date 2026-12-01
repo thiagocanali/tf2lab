@@ -229,6 +229,12 @@ const { locale, setLocale, t } = useLocale()
   .header-inner {
     padding: 0.75rem 1rem;
     gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .main-nav {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: center;
   }
   .brand-name {
     display: none;
