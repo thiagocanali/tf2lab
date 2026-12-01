@@ -48,7 +48,7 @@
       </article>
     </section>
 
-    <section v-else-if="profiles.length === 2" class="comparison-results" aria-live="polite">
+    <section v-else-if="comparisonPair" class="comparison-results" aria-live="polite">
       <div class="comparison-grid">
         <article v-for="(profile, index) in profiles" :key="profile.steamId" class="comparison-card">
           <div class="player-heading">
@@ -65,18 +65,18 @@
 
       <div class="comparison-summary" aria-label="Resumo da comparação">
         <p class="eyebrow">{{ t.compare.summary }}</p>
-        <p><strong>{{ profiles[0].name }}</strong> {{ t.compare.leads }} <strong>{{ winningMetrics(0) }}</strong>, enquanto <strong>{{ profiles[1].name }}</strong> {{ t.compare.leads }} <strong>{{ winningMetrics(1) }}</strong>.</p>
+        <p><strong>{{ comparisonPair[0].name }}</strong> {{ t.compare.leads }} <strong>{{ winningMetrics(0) }}</strong>, enquanto <strong>{{ comparisonPair[1].name }}</strong> {{ t.compare.leads }} <strong>{{ winningMetrics(1) }}</strong>.</p>
       </div>
 
       <div class="metrics-table-wrap">
         <table class="metrics-table">
           <caption>{{ t.compare.table }}</caption>
-          <thead><tr><th scope="col">{{ t.compare.metric }}</th><th scope="col">{{ profiles[0].name }}</th><th scope="col">{{ profiles[1].name }}</th></tr></thead>
+          <thead><tr><th scope="col">{{ t.compare.metric }}</th><th scope="col">{{ comparisonPair[0].name }}</th><th scope="col">{{ comparisonPair[1].name }}</th></tr></thead>
           <tbody>
             <tr v-for="metric in metrics" :key="metric.key">
               <th scope="row">{{ metric.label }}</th>
-              <td :class="winnerClass(metric.key, 0)">{{ formatMetric(profiles[0], metric) }}</td>
-              <td :class="winnerClass(metric.key, 1)">{{ formatMetric(profiles[1], metric) }}</td>
+              <td :class="winnerClass(metric.key, 0)">{{ formatMetric(comparisonPair[0], metric) }}</td>
+              <td :class="winnerClass(metric.key, 1)">{{ formatMetric(comparisonPair[1], metric) }}</td>
             </tr>
           </tbody>
         </table>
@@ -115,6 +115,8 @@ const suggestions = ref<PlayerSuggestion[]>([])
 const activePicker = ref<'a' | 'b' | null>(null)
 let searchRequest = 0
 const profiles = ref<Profile[]>([])
+const comparisonPair = computed(() => profiles.value.length === 2 && profiles.value[0] && profiles.value[1]
+  ? [profiles.value[0], profiles.value[1]] as const : null)
 const loading = ref(false)
 const windowOptions = [10, 25, 50]
 const queryWindow = Number(initialQuery.window)
@@ -166,7 +168,9 @@ function selectPlayer(side: 'a' | 'b', player: PlayerSuggestion) {
 function closeSuggestions() { activePicker.value = null; suggestions.value = [] }
 function formatMetric(profile: Profile, metric: Metric) { const result = value(profile, metric.key); return metric.decimals ? result.toFixed(metric.decimals) : result.toLocaleString() }
 function winnerClass(key: string, index: number) {
-  const first = value(profiles.value[0], key); const second = value(profiles.value[1], key)
+  const pair = comparisonPair.value
+  if (!pair) return ''
+  const first = value(pair[0], key); const second = value(pair[1], key)
   if (first === second) return ''
   const lowerIsBetter = key === 'totalDeaths'
   const wins = lowerIsBetter ? (index === 0 ? first < second : second < first) : (index === 0 ? first > second : second > first)

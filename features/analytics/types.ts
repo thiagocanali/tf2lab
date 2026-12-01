@@ -23,4 +23,4 @@ export interface LogData {
   [k: string]: any
 }
 
-export default LogData
+export type { LogData as default }

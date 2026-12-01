@@ -9,7 +9,7 @@
       <span v-if="logs.length" class="log-count">{{ logs.length }} / {{ totalLogsAnalyzed }}</span>
     </div>
 
-    <div v-if="worstLogs.length" class="worst-section">
+    <div v-if="worstLogs?.length" class="worst-section">
       <div class="worst-heading">
         <h4>Partidas para revisar</h4>
         <span>Menores resultados por {{ rankingLabel }}</span>
@@ -103,7 +103,7 @@ const rankingLabel = computed(() => props.rankingLabel ?? 'score')
 const formatDate = (value?: string) => value ? new Date(value).toLocaleDateString('pt-BR') : '?'
 const formatNumber = (value?: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(value ?? 0)
 
-const scoreLabel = (log: { score?: number; kills?: number; damage?: number; heals?: number }) => {
+const scoreLabel = (log: { classMetric?: number; score?: number; kills?: number; damage?: number; heals?: number }) => {
   const score = log.classMetric ?? log.score ?? ((log.kills ?? 0) * 2 + (log.damage ?? 0) / 25 + (log.heals ?? 0) / 18)
   return `${score.toFixed(0)} pts`
 }

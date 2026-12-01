@@ -74,7 +74,7 @@
           <span v-if="stat.healsPerMatch !== undefined">Heals / partida: {{ stat.healsPerMatch.toFixed(1) }}</span>
           <span v-if="stat.damage !== undefined">Damage total: {{ formatNumber(stat.damage) }}</span>
           <span v-if="stat.heals !== undefined">Heals total: {{ formatNumber(stat.heals) }}</span>
-          <span v-if="stat.mostHealedClasses?.length">Top cura: {{ stat.mostHealedClasses[0].name }} ({{ stat.mostHealedClasses[0].value }})</span>
+          <span v-if="stat.mostHealedClasses?.length">Top cura: {{ stat.mostHealedClasses[0]?.name }} ({{ stat.mostHealedClasses[0]?.value }})</span>
         </div>
       </div>
     </div>

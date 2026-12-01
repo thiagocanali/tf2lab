@@ -21,7 +21,7 @@ import { CanvasRenderer } from 'echarts/renderers'
 import { BarChart } from 'echarts/charts'
 import { TooltipComponent, GridComponent } from 'echarts/components'
 import { TF2_CHART, tf2Tooltip, resolveChartColor } from '~~/features/player/chartTheme'
-import type { PlayerClassStat } from '~/features/player/types'
+import type { PlayerClassStat } from '../types'
 
 use([CanvasRenderer, BarChart, TooltipComponent, GridComponent])
 
