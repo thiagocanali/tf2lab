@@ -35,3 +35,32 @@ jobs:
         run: npm install --no-save --package-lock=false --no-audit --no-fund typescript@5.9.3 vue-tsc@3.1.5 @types/node@24.10.1
       - name: Nuxt typecheck
         run: npx --no-install nuxt typecheck
+
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tf2lab-browser" --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+          "$RUNNER_TEMP/tf2lab-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Local Chromium functional smoke
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 35); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/tf2lab-browser/node_modules/playwright/index.mjs" node scripts/browser-smoke.mjs
