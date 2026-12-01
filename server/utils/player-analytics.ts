@@ -18,11 +18,9 @@ export function observedMatchResult(
   const opponent = playerTeam === 'Red' ? 'Blue' : 'Red'
   const own = teams[playerTeam]?.score
   const other = teams[opponent]?.score
-  if (own === undefined || own === null || other === undefined || other === null) return 'Result unavailable'
-  if (String(own).trim() === '' || String(other).trim() === '') return 'Result unavailable'
-  const ownScore = Number(own)
-  const opponentScore = Number(other)
-  if (!Number.isFinite(ownScore) || !Number.isFinite(opponentScore) || ownScore < 0 || opponentScore < 0) return 'Result unavailable'
+  const ownScore = observedNonNegativeNumber(own)
+  const opponentScore = observedNonNegativeNumber(other)
+  if (ownScore === undefined || opponentScore === undefined) return 'Result unavailable'
   if (ownScore > opponentScore) return 'Victory'
   if (ownScore < opponentScore) return 'Defeat'
   return 'Draw'

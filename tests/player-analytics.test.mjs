@@ -44,3 +44,13 @@ test('per-minute metrics require valid non-zero observed duration', () => {
   assert.equal(observedPerMinute(200, -10), undefined)
   assert.equal(observedPerMinute('bad', 60), undefined)
 })
+
+
+test('synthetic upstream score contracts reject coercion and preserve decimal scores', () => {
+  for (const score of [true, false, [], {}, '0x10', '1e2', ' ', null, undefined, -1, Infinity, NaN]) {
+    assert.equal(observedMatchResult({ Red: { score }, Blue: { score: 0 } }, 'Red'), 'Result unavailable')
+    assert.equal(observedMatchResult({ Red: { score: 0 }, Blue: { score } }, 'Red'), 'Result unavailable')
+  }
+  assert.equal(observedMatchResult({ Red: { score: ' 5 ' }, Blue: { score: '3' } }, 'Red'), 'Victory')
+  assert.equal(observedMatchResult({ Red: { score: '0' }, Blue: { score: 0 } }, 'Blue'), 'Draw')
+})
