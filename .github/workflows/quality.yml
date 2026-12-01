@@ -31,3 +31,7 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Install pinned typecheck tooling
+        run: npm install --no-save --package-lock=false --no-audit --no-fund typescript@5.9.3 vue-tsc@3.1.5
+      - name: Nuxt typecheck
+        run: npx --no-install nuxt typecheck
